@@ -17,8 +17,7 @@
     <div class="bg-white p-4 rounded-xl shadow space-y-3">
       <h2 class="font-bold text-amber-600">إعدادات عامة</h2>
       <input id="rest-name" type="text" placeholder="اسم المطعم" class="w-full border p-2 rounded">
-      <input id="wa-num" type="text" placeholder="رقم الواتساب (مثال: 96170123456)" class="w-full border p-2 rounded">
-      <input id="rate" type="number" placeholder="سعر صرف الدولار (ل.ل)" class="w-full border p-2 rounded">
+      <input id="wa-num" type="text" placeholder="رقم الواتساب (مثال: 96171097926)" class="w-full border p-2 rounded">
       <button onclick="saveSettings()" class="w-full bg-gray-800 text-white py-2 rounded font-bold">حفظ الإعدادات</button>
     </div>
 
@@ -26,9 +25,12 @@
       <h2 class="font-bold text-amber-600">إضافة صنف جديد</h2>
       <input id="item-name" type="text" placeholder="اسم الصنف (مثال: شاورما دجاج)" class="w-full border p-2 rounded">
       <input id="item-cat" type="text" placeholder="التصنيف (مثال: سندويشات)" class="w-full border p-2 rounded">
-      <input id="item-price" type="number" step="0.01" placeholder="السعر بالدولار ($)" class="w-full border p-2 rounded">
-      <input id="item-img" type="text" placeholder="رابط الصورة (اختياري)" class="w-full border p-2 rounded">
-      <button onclick="addItem()" class="w-full bg-amber-600 text-white py-2 rounded font-bold">إضافة للمنيو</button>
+      <input id="item-price" type="number" placeholder="السعر بالليرة اللبنانية (مثال: 200000)" class="w-full border p-2 rounded">
+      <div class="border p-2 rounded bg-gray-50">
+        <label class="block text-xs text-gray-600 mb-1">اختر صورة من هاتفك (اختياري):</label>
+        <input id="item-file" type="file" accept="image/*" class="w-full text-sm">
+      </div>
+      <button id="add-btn" onclick="addItem()" class="w-full bg-amber-600 text-white py-2 rounded font-bold">إضافة للمنيو</button>
     </div>
 
     <div id="admin-items" class="space-y-2"></div>
@@ -51,16 +53,16 @@
         if (settings) {
           document.getElementById('rest-name').value = settings.restaurant_name;
           document.getElementById('wa-num').value = settings.whatsapp_number;
-          document.getElementById('rate').value = settings.exchange_rate;
         }
 
         const { data: items } = await db.from('menu_items').select('*').order('id', { ascending: false });
         if (items) {
           document.getElementById('admin-items').innerHTML = items.map(item => `
-            <div class="bg-white p-3 rounded-lg shadow flex justify-between items-center">
-              <div>
+            <div class="bg-white p-3 rounded-lg shadow flex justify-between items-center gap-2">
+              <img src="${item.image_url || 'https://' + 'placehold.co/60x60?text=Food'}" class="w-12 h-12 object-cover rounded">
+              <div class="flex-1">
                 <p class="font-bold">${item.name} <span class="text-xs text-gray-500">(${item.category})</span></p>
-                <p class="text-sm text-amber-600">$${item.price}</p>
+                <p class="text-sm text-amber-600 font-bold">${Number(item.price).toLocaleString()} ل.ل</p>
               </div>
               <div class="flex gap-2">
                 <button onclick="updatePrice(${item.id}, ${item.price})" class="bg-blue-100 text-blue-700 px-2 py-1 rounded text-xs">تعديل</button>
@@ -74,8 +76,7 @@
       window.saveSettings = async function() {
         await db.from('restaurant_settings').update({
           restaurant_name: document.getElementById('rest-name').value,
-          whatsapp_number: document.getElementById('wa-num').value,
-          exchange_rate: document.getElementById('rate').value
+          whatsapp_number: document.getElementById('wa-num').value
         }).eq('id', 1);
         alert("تم حفظ الإعدادات بنجاح");
       };
@@ -84,22 +85,47 @@
         const name = document.getElementById('item-name').value;
         const category = document.getElementById('item-cat').value;
         const price = document.getElementById('item-price').value;
+        const fileInput = document.getElementById('item-file');
+        const btn = document.getElementById('add-btn');
+
         if (!name || !category || !price) return alert("يرجى تعبئة الاسم والتصنيف والسعر");
+
+        btn.disabled = true;
+        btn.innerText = "جاري الحفظ...";
+
+        let imageUrl = '';
+        if (fileInput.files.length > 0) {
+          const file = fileInput.files[0];
+          const fileName = Date.now() + '_' + file.name.replace(/[^a-zA-Z0-9.]/g, '');
+          const { data: uploadData, error: uploadError } = await db.storage
+            .from('menu-images')
+            .upload(fileName, file);
+
+          if (uploadError) {
+            alert("خطأ في رفع الصورة: " + uploadError.message);
+          } else {
+            const { data: urlData } = db.storage.from('menu-images').getPublicUrl(fileName);
+            imageUrl = urlData.publicUrl;
+          }
+        }
 
         await db.from('menu_items').insert({
           name,
           category,
           price,
-          image_url: document.getElementById('item-img').value
+          image_url: imageUrl
         });
+
         document.getElementById('item-name').value = '';
         document.getElementById('item-price').value = '';
-        document.getElementById('item-img').value = '';
+        fileInput.value = '';
+        btn.disabled = false;
+        btn.innerText = "إضافة للمنيو";
         loadAdminData();
       };
 
       window.updatePrice = async function(id, oldPrice) {
-        const newPrice = prompt("السعر الجديد بالدولار:", oldPrice);
+        const newPrice = prompt("السعر الجديد بالليرة اللبنانية:", oldPrice);
         if (newPrice) {
           await db.from('menu_items').update({ price: newPrice }).eq('id', id);
           loadAdminData();
@@ -118,4 +144,3 @@
   </script>
 </body>
 </html>
-
