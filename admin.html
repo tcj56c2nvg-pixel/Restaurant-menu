@@ -5,30 +5,35 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>إدارة منيو مطعم حمودي</title>
   <script>
+    document.write('<link rel="stylesheet" href="https://fonts.'+'googleapis.com">');
     document.write('<scr'+'ipt src="https://cdn.'+'tailwindcss.com"></scr'+'ipt>');
     document.write('<scr'+'ipt src="https://cdn.'+'jsdelivr.net/npm/@supabase/supabase-js@2"></scr'+'ipt>');
   </script>
+  <style>* { font-family: 'Cairo', sans-serif; }</style>
 </head>
-<body class="bg-gray-100 p-4 font-sans pb-20">
+<body class="bg-gray-100 p-4 pb-20">
   <div class="max-w-md mx-auto space-y-5">
-    <h1 class="text-xl font-bold text-center text-gray-900">لوحة تحكم مطعم حمودي</h1>
+    <h1 class="text-xl font-extrabold text-center text-gray-900">لوحة تحكم مطعم حمودي</h1>
 
     <div class="bg-white p-4 rounded-2xl shadow-sm border space-y-3">
-      <h2 class="font-bold text-amber-600 text-sm">معلومات المطعم واللوغو</h2>
+      <h2 class="font-bold text-amber-600 text-sm">معلومات المطعم واللوغو والغلاف</h2>
       <input id="rest-name" type="text" placeholder="اسم المطعم" class="w-full border p-2.5 rounded-xl text-sm">
       <input id="rest-sub" type="text" placeholder="النبذة (حمص • فول • فتة • صفيحة)" class="w-full border p-2.5 rounded-xl text-sm">
       <input id="rest-hours" type="text" placeholder="ساعات العمل" class="w-full border p-2.5 rounded-xl text-sm">
       <input id="rest-addr" type="text" placeholder="العنوان" class="w-full border p-2.5 rounded-xl text-sm">
       <input id="wa-num" type="text" placeholder="رقم الواتساب (96171097926)" class="w-full border p-2.5 rounded-xl text-sm">
-      <div class="flex items-center justify-between border p-2.5 rounded-xl bg-gray-50">
-        <span class="text-xs font-bold text-gray-700">لون الهوية:</span>
-        <input id="theme-color" type="color" value="#111827" class="w-10 h-7 border-0">
-      </div>
+      
       <div class="border p-2.5 rounded-xl bg-gray-50">
-        <label class="block text-xs font-bold text-gray-600 mb-1">تحديث اللوغو من الآيفون:</label>
+        <label class="block text-xs font-bold text-gray-700 mb-1">رفع اللوغو الدائري (Logo):</label>
         <input id="logo-file" type="file" accept="image/*" class="w-full text-xs">
       </div>
-      <button id="save-set-btn" onclick="saveSettings()" class="w-full bg-gray-900 text-white py-3 rounded-xl font-bold text-sm">حفظ معلومات المطعم</button>
+
+      <div class="border p-2.5 rounded-xl bg-gray-50">
+        <label class="block text-xs font-bold text-gray-700 mb-1">رفع صورة الغلاف الخلفية (Cover):</label>
+        <input id="cover-file" type="file" accept="image/*" class="w-full text-xs">
+      </div>
+
+      <button id="save-set-btn" onclick="saveSettings()" class="w-full bg-gray-900 text-white py-3 rounded-xl font-bold text-sm">حفظ الإعدادات والصور</button>
     </div>
 
     <div class="bg-white p-4 rounded-2xl shadow-sm border space-y-3">
@@ -36,10 +41,10 @@
       <input id="item-name" type="text" placeholder="اسم الصنف (مثال: حمص باللحمة)" class="w-full border p-2.5 rounded-xl text-sm">
       <input id="item-cat" type="text" placeholder="القسم (مثال: علب نص كيلو)" class="w-full border p-2.5 rounded-xl text-sm">
       <input id="item-desc" type="text" placeholder="وصف المكونات (اختياري)" class="w-full border p-2.5 rounded-xl text-sm">
-      <input id="item-price" type="number" placeholder="السعر الأساسي بالليرة (مثال: 250000)" class="w-full border p-2.5 rounded-xl text-sm">
+      <input id="item-price" type="number" placeholder="السعر بالليرة (مثال: 250000)" class="w-full border p-2.5 rounded-xl text-sm">
       <input id="item-opts" type="text" placeholder="خيارات متعددة اختياري (نص كيلو:250000, كيلو:450000)" class="w-full border p-2.5 rounded-xl text-sm">
       <div class="border p-2.5 rounded-xl bg-gray-50">
-        <label class="block text-xs font-bold text-gray-600 mb-1">صورة الصنف (اختياري):</label>
+        <label class="block text-xs font-bold text-gray-700 mb-1">صورة الصنف (اختياري):</label>
         <input id="item-file" type="file" accept="image/*" class="w-full text-xs">
       </div>
       <button id="add-btn" onclick="addItem()" class="w-full bg-amber-600 text-white py-3 rounded-xl font-bold text-sm">إضافة للمنيو</button>
@@ -52,14 +57,23 @@
   </div>
 
   <script>
-    window.onload = async function() {
+    window.addEventListener('load', async function() {
       if (prompt("أدخل رمز الإدارة:") !== "1234") {
         document.body.innerHTML = "<h2 class='text-center mt-10 text-red-600 font-bold'>غير مصرح بالدخول</h2>";
         return;
       }
 
       const db = window.supabase.createClient('https://' + 'wucmrwypvcshjqkumldg.supabase.co', 'sb_publishable_foz2Bb5hyM16ZSBhwic7wg_55wtCLX0');
-      let currentLogo = '';
+      let currentLogo = '', currentCover = '';
+
+      async function uploadImg(fileInput, prefix) {
+        if (!fileInput.files || !fileInput.files.length) return null;
+        const file = fileInput.files[0];
+        const fileName = prefix + '_' + Date.now() + '.jpg';
+        const { error } = await db.storage.from('menu-images').upload(fileName, file);
+        if (error) { alert("خطأ في رفع الصورة: " + error.message); return null; }
+        return db.storage.from('menu-images').getPublicUrl(fileName).data.publicUrl;
+      }
 
       async function loadAdminData() {
         const { data: s } = await db.from('restaurant_settings').select('*').single();
@@ -69,15 +83,11 @@
           document.getElementById('rest-hours').value = s.opening_hours || '';
           document.getElementById('rest-addr').value = s.address || '';
           document.getElementById('wa-num').value = s.whatsapp_number || '';
-          if (s.theme_color) document.getElementById('theme-color').value = s.theme_color;
           if (s.logo_url) currentLogo = s.logo_url;
+          if (s.cover_url) currentCover = s.cover_url;
         }
 
-        const { data: items, error } = await db.from('menu_items').select('*').order('id', { ascending: false });
-        if (error) {
-          document.getElementById('admin-items').innerHTML = `<p class="text-red-500 text-xs">${error.message}</p>`;
-          return;
-        }
+        const { data: items } = await db.from('menu_items').select('*').order('id', { ascending: false });
         if (items) {
           document.getElementById('admin-items').innerHTML = items.map(i => `
             <div class="bg-white p-3 rounded-xl shadow-sm border flex justify-between items-center gap-2 ${!i.is_available ? 'opacity-60' : ''}">
@@ -100,15 +110,13 @@
 
       window.saveSettings = async function() {
         const btn = document.getElementById('save-set-btn');
-        const logoInput = document.getElementById('logo-file');
         btn.disabled = true; btn.innerText = "جاري الحفظ...";
 
-        if (logoInput.files.length > 0) {
-          const file = logoInput.files[0];
-          const fileName = 'logo_' + Date.now() + '_' + file.name.replace(/[^a-zA-Z0-9.]/g, '');
-          const { error } = await db.storage.from('menu-images').upload(fileName, file);
-          if (!error) currentLogo = db.storage.from('menu-images').getPublicUrl(fileName).data.publicUrl;
-        }
+        const newLogo = await uploadImg(document.getElementById('logo-file'), 'logo');
+        if (newLogo) currentLogo = newLogo;
+
+        const newCover = await uploadImg(document.getElementById('cover-file'), 'cover');
+        if (newCover) currentCover = newCover;
 
         const { error } = await db.from('restaurant_settings').update({
           restaurant_name: document.getElementById('rest-name').value,
@@ -116,31 +124,24 @@
           opening_hours: document.getElementById('rest-hours').value,
           address: document.getElementById('rest-addr').value,
           whatsapp_number: document.getElementById('wa-num').value,
-          theme_color: document.getElementById('theme-color').value,
-          logo_url: currentLogo
+          logo_url: currentLogo,
+          cover_url: currentCover
         }).eq('id', 1);
 
-        btn.disabled = false; btn.innerText = "حفظ معلومات المطعم";
+        btn.disabled = false; btn.innerText = "حفظ الإعدادات والصور";
         if (error) alert("خطأ: " + error.message);
-        else alert("تم حفظ الإعدادات بنجاح!");
+        else alert("تم حفظ الإعدادات والغلاف بنجاح!");
       };
 
       window.addItem = async function() {
         const name = document.getElementById('item-name').value.trim();
         const category = document.getElementById('item-cat').value.trim();
         const price = document.getElementById('item-price').value;
-        const fileInput = document.getElementById('item-file');
         const btn = document.getElementById('add-btn');
         if (!name || !category || !price) return alert("يرجى تعبئة الاسم والقسم والسعر");
 
         btn.disabled = true; btn.innerText = "جاري الإضافة...";
-        let imageUrl = '';
-        if (fileInput.files.length > 0) {
-          const file = fileInput.files[0];
-          const fileName = Date.now() + '_' + file.name.replace(/[^a-zA-Z0-9.]/g, '');
-          const { error } = await db.storage.from('menu-images').upload(fileName, file);
-          if (!error) imageUrl = db.storage.from('menu-images').getPublicUrl(fileName).data.publicUrl;
-        }
+        const imageUrl = await uploadImg(document.getElementById('item-file'), 'item') || '';
 
         const { error } = await db.from('menu_items').insert({
           name, category, price: Number(price),
@@ -152,14 +153,14 @@
 
         btn.disabled = false; btn.innerText = "إضافة للمنيو";
         if (error) {
-          alert("لم يتم الحفظ: " + error.message);
+          alert("خطأ في الحفظ: " + error.message);
         } else {
           alert("تمت إضافة الصنف بنجاح!");
           document.getElementById('item-name').value = '';
           document.getElementById('item-desc').value = '';
           document.getElementById('item-price').value = '';
           document.getElementById('item-opts').value = '';
-          fileInput.value = '';
+          document.getElementById('item-file').value = '';
           loadAdminData();
         }
       };
@@ -175,11 +176,11 @@
       };
 
       window.deleteItem = async function(id) {
-        if (confirm("حذف الصنف نهائياً؟")) { await db.from('menu_items').delete().eq('id', id); loadAdminData(); }
+        if (confirm("حذف الصنف؟")) { await db.from('menu_items').delete().eq('id', id); loadAdminData(); }
       };
 
       loadAdminData();
-    };
+    });
   </script>
 </body>
 </html>
