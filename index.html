@@ -4,32 +4,49 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>مطعم حمودي</title>
+  <link href="https://googleapis.com" rel="stylesheet">
   <script>
     document.write('<scr'+'ipt src="https://cdn.'+'tailwindcss.com"></scr'+'ipt>');
     document.write('<scr'+'ipt src="https://cdn.'+'jsdelivr.net/npm/@supabase/supabase-js@2"></scr'+'ipt>');
   </script>
+  <style>
+    body { font-family: 'Tajawal', sans-serif; }
+  </style>
 </head>
-<body class="bg-gray-50 font-sans pb-24">
+<body class="bg-gray-50 pb-28">
 
-  <header class="bg-amber-600 text-white p-5 text-center shadow-md sticky top-0 z-10">
-    <h1 id="rest-title" class="text-2xl font-bold">مطعم حمودي</h1>
+  <header id="main-header" style="background-color: #d97706;" class="text-white pt-6 pb-8 px-4 text-center shadow-lg rounded-b-3xl transition-colors">
+    <img id="rest-logo" src="" class="hidden w-20 h-20 mx-auto mb-3 rounded-full object-cover border-4 border-white/30 shadow-md bg-white">
+    <h1 id="rest-title" class="text-2xl font-extrabold tracking-wide">مطعم حمودي</h1>
+    <p class="text-xs text-white/80 mt-1">أهلاً وسهلاً بكم • اختر طلبك وأرسله مباشرة</p>
   </header>
 
-  <main class="max-w-md mx-auto p-4">
-    <div id="categories" class="flex gap-2 overflow-x-auto pb-3 mb-4"></div>
+  <main class="max-w-md mx-auto px-4 -mt-4">
+    <!-- شريط البحث -->
+    <div class="bg-white rounded-2xl shadow-md p-2.5 flex items-center gap-2 mb-4 border border-gray-100">
+      <span class="text-gray-400 pr-2">🔍</span>
+      <input id="search-input" oninput="window.handleSearch()" type="text" placeholder="ابحث عن وجبة أو مشروب..." class="w-full text-sm outline-none bg-transparent">
+    </div>
+
+    <!-- التصنيفات -->
+    <div id="categories" class="flex gap-2 overflow-x-auto pb-3 mb-3 no-scrollbar"></div>
+
+    <!-- قائمة الأصناف -->
     <div id="menu-list" class="space-y-3">
       <p class="text-center text-gray-400 mt-10">جاري تحميل القائمة...</p>
     </div>
   </main>
 
-  <div id="cart-bar" class="hidden fixed bottom-0 left-0 right-0 bg-white border-t p-3 shadow-lg z-20">
+  <!-- شريط السلة -->
+  <div id="cart-bar" class="hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur border-t p-3.5 shadow-2xl z-20">
     <div class="max-w-md mx-auto flex justify-between items-center">
       <div>
-        <p class="text-xs text-gray-500">المجموع (<span id="cart-count">0</span> أصناف)</p>
-        <p class="font-bold text-amber-600"><span id="cart-total-lbp">0</span> ل.ل</p>
+        <p class="text-xs text-gray-500 font-medium">🛒 السلة (<span id="cart-count">0</span> أصناف)</p>
+        <p id="cart-total-text" style="color: #d97706;" class="font-extrabold text-lg"><span id="cart-total-lbp">0</span> ل.ل</p>
       </div>
-      <button onclick="sendWhatsApp()" class="bg-green-600 text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow">
-        اطلب عبر واتساب
+      <button onclick="sendWhatsApp()" class="bg-green-600 hover:bg-green-700 text-white px-5 py-3 rounded-2xl font-bold text-sm shadow-md flex items-center gap-2">
+        <span>📲</span>
+        <span>اطلب عبر واتساب</span>
       </button>
     </div>
   </div>
@@ -41,7 +58,8 @@
       const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
       let allItems = [];
-      let settings = { restaurant_name: 'مطعم حمودي', whatsapp_number: '96171097926' };
+      let currentCategory = 'الكل';
+      let settings = { restaurant_name: 'مطعم حمودي', whatsapp_number: '96171097926', theme_color: '#d97706', logo_url: '' };
       let cart = {};
 
       const { data: set } = await db.from('restaurant_settings').select('*').single();
@@ -49,40 +67,71 @@
         settings = set;
         document.getElementById('rest-title').innerText = set.restaurant_name;
         document.title = set.restaurant_name;
+        if (set.theme_color) {
+          document.getElementById('main-header').style.backgroundColor = set.theme_color;
+          document.getElementById('cart-total-text').style.color = set.theme_color;
+        }
+        if (set.logo_url) {
+          const logoEl = document.getElementById('rest-logo');
+          logoEl.src = set.logo_url;
+          logoEl.classList.remove('hidden');
+        }
       }
 
       const { data: items } = await db.from('menu_items').select('*').eq('is_available', true);
       if (items) {
         allItems = items;
         renderCategories();
-        renderItems('الكل');
+        renderItems();
       }
 
       function renderCategories() {
         const cats = ['الكل', ...new Set(allItems.map(i => i.category))];
-        document.getElementById('categories').innerHTML = cats.map(c => `
-          <button onclick="window.filterCat('${c}')" class="px-4 py-1.5 bg-white border rounded-full text-sm font-medium whitespace-nowrap shadow-sm">
-            ${c}
-          </button>
-        `).join('');
+        document.getElementById('categories').innerHTML = cats.map(c => {
+          const isActive = c === currentCategory;
+          const activeStyle = isActive ? `background-color: ${settings.theme_color}; color: white; border-color: ${settings.theme_color};` : '';
+          return `
+            <button onclick="window.filterCat('${c}')" style="${activeStyle}" class="px-4 py-2 bg-white border border-gray-200 rounded-2xl text-sm font-bold whitespace-nowrap shadow-sm transition">
+              ${c === 'الكل' ? '🍽️ الكل' : c}
+            </button>
+          `;
+        }).join('');
       }
 
-      window.filterCat = function(category) { renderItems(category); };
+      window.filterCat = function(category) {
+        currentCategory = category;
+        renderCategories();
+        renderItems();
+      };
 
-      function renderItems(category) {
-        const filtered = category === 'الكل' ? allItems : allItems.filter(i => i.category === category);
+      window.handleSearch = function() {
+        renderItems();
+      };
+
+      function renderItems() {
+        const query = document.getElementById('search-input').value.trim().toLowerCase();
+        const filtered = allItems.filter(i => {
+          const matchCat = currentCategory === 'الكل' || i.category === currentCategory;
+          const matchSearch = !query || i.name.toLowerCase().includes(query) || i.category.toLowerCase().includes(query);
+          return matchCat && matchSearch;
+        });
+
         if (filtered.length === 0) {
-          document.getElementById('menu-list').innerHTML = '<p class="text-center text-gray-400 mt-10">لا توجد أصناف مضافة بعد</p>';
+          document.getElementById('menu-list').innerHTML = '<p class="text-center text-gray-400 mt-10">لا توجد أصناف مطابقة</p>';
           return;
         }
+
         document.getElementById('menu-list').innerHTML = filtered.map(item => `
-          <div class="bg-white p-3 rounded-xl shadow-sm flex items-center gap-3">
-            <img src="${item.image_url || 'https://' + 'placehold.co/80x80?text=Food'}" class="w-20 h-20 object-cover rounded-lg bg-gray-100">
-            <div class="flex-1">
-              <h3 class="font-bold text-gray-800">${item.name}</h3>
-              <p class="text-amber-600 font-bold mt-1">${Number(item.price).toLocaleString()} ل.ل</p>
+          <div class="bg-white p-3 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-3.5">
+            <img src="${item.image_url || 'https://' + 'placehold.co/90x90/f3f4f6/9ca3af?text=🍽️'}" class="w-20 h-20 object-cover rounded-xl bg-gray-100 shrink-0">
+            <div class="flex-1 min-w-0">
+              <span class="text-[11px] text-gray-400 font-medium">${item.category}</span>
+              <h3 class="font-bold text-gray-800 text-base truncate">${item.name}</h3>
+              <p style="color: ${settings.theme_color};" class="font-extrabold text-sm mt-1">${Number(item.price).toLocaleString()} ل.ل</p>
             </div>
-            <button onclick="window.addItem(${item.id})" class="bg-amber-100 text-amber-700 w-9 h-9 rounded-full font-bold text-lg">+</button>
+            <button onclick="window.addItem(${item.id})" style="background-color: ${settings.theme_color}15; color: ${settings.theme_color};" class="w-10 h-10 rounded-xl font-extrabold text-xl flex items-center justify-center shrink-0 active:scale-95 transition">
+              +
+            </button>
           </div>
         `).join('');
       }
@@ -104,16 +153,16 @@
       }
 
       window.sendWhatsApp = function() {
-        let msg = `مرحباً، أود طلب التالي من ${settings.restaurant_name}:\n\n`;
+        let msg = `مرحباً، أود طلب التالي من *${settings.restaurant_name}*:\n\n`;
         let total = 0;
         for (const [id, qty] of Object.entries(cart)) {
           const item = allItems.find(i => i.id == id);
           if (item) {
-            msg += `- ${item.name} (العدد: ${qty}) = ${(Number(item.price) * qty).toLocaleString()} ل.ل\n`;
+            msg += `• ${item.name} (العدد: ${qty}) = ${(Number(item.price) * qty).toLocaleString()} ل.ل\n`;
             total += Number(item.price) * qty;
           }
         }
-        msg += `\nالمجموع: ${Math.round(total).toLocaleString()} ل.ل`;
+        msg += `\n*المجموع الكلي:* ${Math.round(total).toLocaleString()} ل.ل`;
         window.open('https://' + 'wa.me/' + settings.whatsapp_number + '?text=' + encodeURIComponent(msg), '_blank');
       };
     };
