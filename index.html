@@ -4,16 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta http-equiv="Pragma" content="no-cache">
-  <meta http-equiv="Expires" content="0">
   <title>مطعم حمودي</title>
+  <link rel="preconnect" href="https://googleapis.com">
+  <link rel="preconnect" href="https://gstatic.com" crossorigin>
+  <link href="https://googleapis.com" rel="stylesheet">
   <script>
-    document.write('<link rel="stylesheet" href="https://fonts.'+'googleapis.com">');
     document.write('<scr'+'ipt src="https://cdn.'+'tailwindcss.com"></scr'+'ipt>');
     document.write('<scr'+'ipt src="https://cdn.'+'jsdelivr.net/npm/@supabase/supabase-js@2"></scr'+'ipt>');
   </script>
   <style>
-    * { font-family: 'Cairo', sans-serif !important; }
+    body, button, input, h1, h2, h3, p, span { font-family: 'Cairo', sans-serif !important; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
   </style>
 </head>
@@ -59,7 +59,7 @@
         <p class="font-black text-amber-400 text-base"><span id="cart-total">0</span> LBP</p>
       </div>
       <button onclick="window.openCheckout()" class="bg-amber-500 hover:bg-amber-400 text-gray-950 px-5 py-2.5 rounded-xl font-black text-xs shadow-lg">
-        عرض الطلب ←
+        عرض الطلب
       </button>
     </div>
   </div>
@@ -71,7 +71,7 @@
           <h3 id="opt-item-name" class="font-extrabold text-base text-gray-900"></h3>
           <p id="opt-item-desc" class="text-xs text-gray-500 mt-0.5"></p>
         </div>
-        <button onclick="document.getElementById('option-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center font-bold">✕</button>
+        <button onclick="document.getElementById('option-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center font-bold">X</button>
       </div>
       <div id="opt-list" class="space-y-2.5"></div>
     </div>
@@ -81,7 +81,7 @@
     <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-3.5 max-h-[85vh] overflow-y-auto shadow-2xl">
       <div class="flex justify-between items-center border-b pb-3">
         <h3 class="font-extrabold text-base text-gray-900">تفاصيل طلبك</h3>
-        <button onclick="document.getElementById('checkout-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center font-bold">✕</button>
+        <button onclick="document.getElementById('checkout-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center font-bold">X</button>
       </div>
       <div id="checkout-items" class="space-y-2.5 border-b pb-3"></div>
       <input id="order-notes" type="text" placeholder="ملاحظات إضافية (بدون ثوم، زيادة مخلل...)" class="w-full border border-gray-200 bg-gray-50 p-3 rounded-xl text-xs font-semibold outline-none">
@@ -99,161 +99,165 @@
 
   <script>
     window.addEventListener('load', async function() {
-      const db = window.supabase.createClient('https://' + 'wucmrwypvcshjqkumldg.supabase.co', 'sb_publishable_foz2Bb5hyM16ZSBhwic7wg_55wtCLX0');
-      let allItems = [], activeCat = 'الكل', cart = [];
-      let settings = { restaurant_name: 'مطعم حمودي', whatsapp_number: '96171097926' };
+      try {
+        const db = window.supabase.createClient('https://' + 'wucmrwypvcshjqkumldg.supabase.co', 'sb_publishable_foz2Bb5hyM16ZSBhwic7wg_55wtCLX0');
+        let allItems = [], activeCat = 'الكل', cart = [];
+        let settings = { restaurant_name: 'مطعم حمودي', whatsapp_number: '96171097926' };
 
-      const { data: s } = await db.from('restaurant_settings').select('*').single();
-      if (s) {
-        settings = s;
-        document.getElementById('rest-title').innerText = s.restaurant_name;
-        document.title = s.restaurant_name;
-        if (s.subtitle) document.getElementById('rest-sub').innerText = s.subtitle;
-        if (s.opening_hours) document.getElementById('rest-hours').innerText = s.opening_hours;
-        if (s.address) document.getElementById('rest-addr').innerText = s.address;
-        if (s.logo_url) { const l = document.getElementById('rest-logo'); l.src = s.logo_url; l.classList.remove('hidden'); }
-        if (s.cover_url) { document.getElementById('cover-box').style.backgroundImage = 'url("' + s.cover_url + '")'; }
-      }
+        const { data: s } = await db.from('restaurant_settings').select('*').single();
+        if (s) {
+          settings = s;
+          document.getElementById('rest-title').innerText = s.restaurant_name;
+          document.title = s.restaurant_name;
+          if (s.subtitle) document.getElementById('rest-sub').innerText = s.subtitle;
+          if (s.opening_hours) document.getElementById('rest-hours').innerText = s.opening_hours;
+          if (s.address) document.getElementById('rest-addr').innerText = s.address;
+          if (s.logo_url) { const l = document.getElementById('rest-logo'); l.src = s.logo_url; l.classList.remove('hidden'); }
+          if (s.cover_url) { document.getElementById('cover-box').style.backgroundImage = 'url("' + s.cover_url + '")'; }
+        }
 
-      const { data: items, error } = await db.from('menu_items').select('*').order('id', { ascending: true }).limit(500);
-      if (error) {
-        document.getElementById('menu-container').innerHTML = '<p class="text-center text-red-500 mt-10 text-xs font-bold">خطأ: ' + error.message + '</p>';
-        return;
-      }
-      allItems = items || [];
-      renderCategories();
-      window.drawMenu();
-
-      function renderCategories() {
-        const cats = ['الكل', ...new Set(allItems.map(function(i) { return i.category || 'عام'; }))];
-        document.getElementById('categories').innerHTML = cats.map(function(c) {
-          const active = c === activeCat;
-          const cls = active ? 'bg-gray-900 text-amber-400 shadow-sm' : 'bg-gray-100 text-gray-700 hover:bg-gray-200';
-          return '<button onclick="window.setCat(\'' + c.replace(/'/g, "\\'") + '\')" class="px-4 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition ' + cls + '">' + c + '</button>';
-        }).join('');
-      }
-
-      window.setCat = function(c) { activeCat = c; renderCategories(); window.drawMenu(); };
-
-      window.drawMenu = function() {
-        const container = document.getElementById('menu-container');
-        const q = document.getElementById('search-input').value.trim().toLowerCase();
-        const filtered = allItems.filter(function(i) {
-          const cat = i.category || 'عام';
-          const matchCat = activeCat === 'الكل' || cat === activeCat;
-          const matchQ = !q || (i.name && i.name.toLowerCase().includes(q)) || (i.description && i.description.toLowerCase().includes(q));
-          return matchCat && matchQ;
-        });
-
-        if (!filtered.length) {
-          container.innerHTML = '<p class="text-center text-gray-400 mt-10 text-xs font-semibold">لا توجد أصناف مضافة في هذا القسم بعد</p>';
+        const { data: items, error } = await db.from('menu_items').select('*').order('id', { ascending: true }).limit(500);
+        if (error) {
+          document.getElementById('menu-container').innerHTML = '<p class="text-center text-red-500 mt-10 text-xs font-bold">' + error.message + '</p>';
           return;
         }
+        allItems = items || [];
+        renderCategories();
+        window.drawMenu();
 
-        const catNames = [...new Set(filtered.map(function(i) { return i.category || 'عام'; }))];
-        let fullHtml = '';
+        function renderCategories() {
+          const cats = ['الكل', ...new Set(allItems.map(function(i) { return i.category || 'عام'; }))];
+          document.getElementById('categories').innerHTML = cats.map(function(c) {
+            const active = c === activeCat;
+            const cls = active ? 'bg-gray-900 text-amber-400 shadow-sm' : 'bg-gray-100 text-gray-700 hover:bg-gray-200';
+            return '<button onclick="window.setCat(\'' + c.replace(/'/g, "\\'") + '\')" class="px-4 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition ' + cls + '">' + c + '</button>';
+          }).join('');
+        }
 
-        catNames.forEach(function(cat) {
-          const list = filtered.filter(function(i) { return (i.category || 'عام') === cat; });
-          fullHtml += '<section class="space-y-3">';
-          fullHtml += '<div class="flex justify-between items-center border-b border-gray-200 pb-2">';
-          fullHtml += '<h2 class="text-base font-black text-gray-900">' + cat + '</h2>';
-          fullHtml += '<span class="text-[11px] font-bold text-gray-400 bg-gray-200/70 px-2.5 py-0.5 rounded-full">' + list.length + ' أصناف</span>';
-          fullHtml += '</div>';
-          fullHtml += '<div class="space-y-3">';
+        window.setCat = function(c) { activeCat = c; renderCategories(); window.drawMenu(); };
 
-          list.forEach(function(item) {
-            const optsStr = item.item_options || '';
-            const hasOpts = optsStr.indexOf(':') !== -1;
-            const avail = item.is_available !== false;
-            const imgHtml = item.image_url
-              ? '<img src="' + item.image_url + '" class="w-24 h-24 object-cover rounded-xl bg-gray-100 shrink-0 border border-gray-100">'
-              : '<div class="w-24 h-24 rounded-xl bg-gray-900 text-amber-400 flex items-center justify-center text-3xl shrink-0 border border-gray-200">🍽️</div>';
-
-            fullHtml += '<div class="bg-white p-3 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-3.5 transition ' + (!avail ? 'opacity-60' : '') + '">';
-            fullHtml += imgHtml;
-            fullHtml += '<div class="flex-1 min-w-0">';
-            fullHtml += '<h3 class="font-extrabold text-gray-900 text-sm leading-snug">' + item.name + '</h3>';
-            if (item.description) {
-              fullHtml += '<p class="text-[11px] text-gray-500 line-clamp-2 mt-1 leading-relaxed">' + item.description + '</p>';
-            }
-            fullHtml += '<div class="flex items-center justify-between mt-3">';
-            fullHtml += '<p class="font-black text-amber-600 text-sm">' + (hasOpts ? '<span class="text-[10px] font-semibold text-gray-400">يبدأ من </span>' : '') + Number(item.price).toLocaleString() + ' <span class="text-[10px] font-bold">LBP</span></p>';
-            if (!avail) {
-              fullHtml += '<span class="text-[10px] bg-red-50 text-red-600 border border-red-100 px-2.5 py-1 rounded-lg font-bold">غير متوفر اليوم</span>';
-            } else {
-              fullHtml += '<button onclick="window.handleAdd(' + item.id + ')" class="bg-gray-900 hover:bg-black text-amber-400 px-3.5 py-1.5 rounded-xl text-xs font-extrabold shadow-xs active:scale-95 transition">' + (hasOpts ? 'اختر الحجم' : '+ إضافة') + '</button>';
-            }
-            fullHtml += '</div></div></div>';
+        window.drawMenu = function() {
+          const container = document.getElementById('menu-container');
+          const q = document.getElementById('search-input').value.trim().toLowerCase();
+          const filtered = allItems.filter(function(i) {
+            const cat = i.category || 'عام';
+            const matchCat = activeCat === 'الكل' || cat === activeCat;
+            const matchQ = !q || (i.name && i.name.toLowerCase().includes(q)) || (i.description && i.description.toLowerCase().includes(q));
+            return matchCat && matchQ;
           });
 
-          fullHtml += '</div></section>';
-        });
+          if (!filtered.length) {
+            container.innerHTML = '<p class="text-center text-gray-400 mt-10 text-xs font-semibold">لا توجد أصناف مضافة في هذا القسم بعد</p>';
+            return;
+          }
 
-        container.innerHTML = fullHtml;
-      };
+          const catNames = [...new Set(filtered.map(function(i) { return i.category || 'عام'; }))];
+          let fullHtml = '';
 
-      window.handleAdd = function(id) {
-        const item = allItems.find(function(i) { return i.id == id; });
-        if (!item) return;
-        const optsStr = item.item_options || '';
-        if (optsStr.indexOf(':') !== -1) {
-          document.getElementById('opt-item-name').innerText = item.name;
-          document.getElementById('opt-item-desc').innerText = item.description || '';
-          const opts = optsStr.split(',').map(function(o) { return o.trim(); }).filter(Boolean);
-          document.getElementById('opt-list').innerHTML = opts.map(function(o) {
-            const parts = o.split(':');
-            const label = parts[0].trim();
-            const p = Number(parts[1]);
-            return '<button onclick="window.addToCart(\'' + item.name.replace(/'/g, "\\'") + ' (' + label.replace(/'/g, "\\'") + ')\', ' + p + ');document.getElementById(\'option-modal\').classList.add(\'hidden\')" class="w-full flex justify-between items-center p-3.5 border border-gray-200 rounded-2xl font-bold text-xs hover:border-amber-500 hover:bg-amber-50/40 transition"><span class="text-gray-800">' + label + '</span><span class="text-amber-600 font-black">' + p.toLocaleString() + ' LBP</span></button>';
-          }).join('');
-          document.getElementById('option-modal').classList.remove('hidden');
-        } else {
-          window.addToCart(item.name, Number(item.price));
+          catNames.forEach(function(cat) {
+            const list = filtered.filter(function(i) { return (i.category || 'عام') === cat; });
+            fullHtml += '<section class="space-y-3">';
+            fullHtml += '<div class="flex justify-between items-center border-b border-gray-200 pb-2">';
+            fullHtml += '<h2 class="text-base font-black text-gray-900">' + cat + '</h2>';
+            fullHtml += '<span class="text-[11px] font-bold text-gray-400 bg-gray-200/70 px-2.5 py-0.5 rounded-full">' + list.length + ' أصناف</span>';
+            fullHtml += '</div>';
+            fullHtml += '<div class="space-y-3">';
+
+            list.forEach(function(item) {
+              const optsStr = item.item_options || '';
+              const hasOpts = optsStr.indexOf(':') !== -1;
+              const avail = item.is_available !== false;
+              const imgHtml = item.image_url
+                ? '<img src="' + item.image_url + '" class="w-24 h-24 object-cover rounded-xl bg-gray-100 shrink-0 border border-gray-100">'
+                : '<div class="w-24 h-24 rounded-xl bg-gray-900 text-amber-400 flex items-center justify-center text-xs font-black shrink-0 border border-gray-200 text-center p-2">' + settings.restaurant_name + '</div>';
+
+              fullHtml += '<div class="bg-white p-3 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-3.5 transition ' + (!avail ? 'opacity-60' : '') + '">';
+              fullHtml += imgHtml;
+              fullHtml += '<div class="flex-1 min-w-0">';
+              fullHtml += '<h3 class="font-extrabold text-gray-900 text-sm leading-snug">' + item.name + '</h3>';
+              if (item.description) {
+                fullHtml += '<p class="text-[11px] text-gray-500 line-clamp-2 mt-1 leading-relaxed">' + item.description + '</p>';
+              }
+              fullHtml += '<div class="flex items-center justify-between mt-3">';
+              fullHtml += '<p class="font-black text-amber-600 text-sm">' + (hasOpts ? '<span class="text-[10px] font-semibold text-gray-400">يبدأ من </span>' : '') + Number(item.price).toLocaleString() + ' <span class="text-[10px] font-bold">LBP</span></p>';
+              if (!avail) {
+                fullHtml += '<span class="text-[10px] bg-red-50 text-red-600 border border-red-100 px-2.5 py-1 rounded-lg font-bold">غير متوفر اليوم</span>';
+              } else {
+                fullHtml += '<button onclick="window.handleAdd(' + item.id + ')" class="bg-gray-900 hover:bg-black text-amber-400 px-3.5 py-1.5 rounded-xl text-xs font-extrabold shadow-xs active:scale-95 transition">' + (hasOpts ? 'اختر الحجم' : '+ إضافة') + '</button>';
+              }
+              fullHtml += '</div></div></div>';
+            });
+
+            fullHtml += '</div></section>';
+          });
+
+          container.innerHTML = fullHtml;
+        };
+
+        window.handleAdd = function(id) {
+          const item = allItems.find(function(i) { return i.id == id; });
+          if (!item) return;
+          const optsStr = item.item_options || '';
+          if (optsStr.indexOf(':') !== -1) {
+            document.getElementById('opt-item-name').innerText = item.name;
+            document.getElementById('opt-item-desc').innerText = item.description || '';
+            const opts = optsStr.split(',').map(function(o) { return o.trim(); }).filter(Boolean);
+            document.getElementById('opt-list').innerHTML = opts.map(function(o) {
+              const parts = o.split(':');
+              const label = parts[0].trim();
+              const p = Number(parts[1]);
+              return '<button onclick="window.addToCart(\'' + item.name.replace(/'/g, "\\'") + ' (' + label.replace(/'/g, "\\'") + ')\', ' + p + ');document.getElementById(\'option-modal\').classList.add(\'hidden\')" class="w-full flex justify-between items-center p-3.5 border border-gray-200 rounded-2xl font-bold text-xs hover:border-amber-500 hover:bg-amber-50/40 transition"><span class="text-gray-800">' + label + '</span><span class="text-amber-600 font-black">' + p.toLocaleString() + ' LBP</span></button>';
+            }).join('');
+            document.getElementById('option-modal').classList.remove('hidden');
+          } else {
+            window.addToCart(item.name, Number(item.price));
+          }
+        };
+
+        window.addToCart = function(title, price) {
+          const existing = cart.find(function(c) { return c.title === title; });
+          if (existing) existing.qty++;
+          else cart.push({ title: title, price: price, qty: 1 });
+          updateCart();
+        };
+
+        function updateCart() {
+          const count = cart.reduce(function(s, c) { return s + c.qty; }, 0);
+          const total = cart.reduce(function(s, c) { return s + c.price * c.qty; }, 0);
+          document.getElementById('cart-count').innerText = count;
+          document.getElementById('cart-total').innerText = total.toLocaleString();
+          document.getElementById('checkout-total').innerText = total.toLocaleString() + ' LBP';
+          document.getElementById('cart-bar').classList.toggle('hidden', count === 0);
         }
-      };
 
-      window.addToCart = function(title, price) {
-        const existing = cart.find(function(c) { return c.title === title; });
-        if (existing) existing.qty++;
-        else cart.push({ title: title, price: price, qty: 1 });
-        updateCart();
-      };
+        window.openCheckout = function() {
+          document.getElementById('checkout-items').innerHTML = cart.map(function(c, idx) {
+            return '<div class="flex justify-between items-center text-xs py-2 border-b border-gray-100"><div><p class="font-extrabold text-gray-800">' + c.title + '</p><p class="text-[11px] text-gray-400 font-semibold">الكمية: ' + c.qty + '</p></div><div class="flex items-center gap-3"><span class="font-black text-gray-900">' + (c.price * c.qty).toLocaleString() + ' LBP</span><button onclick="window.removeCart(' + idx + ')" class="w-6 h-6 rounded-full bg-red-50 text-red-600 font-bold text-xs flex items-center justify-center">X</button></div></div>';
+          }).join('');
+          document.getElementById('checkout-modal').classList.remove('hidden');
+        };
 
-      function updateCart() {
-        const count = cart.reduce(function(s, c) { return s + c.qty; }, 0);
-        const total = cart.reduce(function(s, c) { return s + c.price * c.qty; }, 0);
-        document.getElementById('cart-count').innerText = count;
-        document.getElementById('cart-total').innerText = total.toLocaleString();
-        document.getElementById('checkout-total').innerText = total.toLocaleString() + ' LBP';
-        document.getElementById('cart-bar').classList.toggle('hidden', count === 0);
+        window.removeCart = function(idx) {
+          cart.splice(idx, 1);
+          updateCart();
+          if (!cart.length) document.getElementById('checkout-modal').classList.add('hidden');
+          else window.openCheckout();
+        };
+
+        window.sendWhatsApp = function() {
+          let msg = 'مرحباً، طلب جديد لـ *' + settings.restaurant_name + '*:\n\n';
+          cart.forEach(function(c) { msg += '- ' + c.title + ' (' + c.qty + ') = ' + (c.price * c.qty).toLocaleString() + ' LBP\n'; });
+          const total = cart.reduce(function(s, c) { return s + c.price * c.qty; }, 0);
+          msg += '\n*المجموع:* ' + total.toLocaleString() + ' LBP';
+          const notes = document.getElementById('order-notes').value.trim();
+          const addr = document.getElementById('order-addr').value.trim();
+          if (notes) msg += '\n*ملاحظات:* ' + notes;
+          if (addr) msg += '\n*العنوان/الطاولة:* ' + addr;
+          window.open('https://' + 'wa.me/' + settings.whatsapp_number + '?text=' + encodeURIComponent(msg), '_blank');
+        };
+      } catch (err) {
+        document.getElementById('menu-container').innerHTML = '<p class="text-center text-red-500 mt-10 text-xs font-bold">خطأ: ' + err.message + '</p>';
       }
-
-      window.openCheckout = function() {
-        document.getElementById('checkout-items').innerHTML = cart.map(function(c, idx) {
-          return '<div class="flex justify-between items-center text-xs py-2 border-b border-gray-100"><div><p class="font-extrabold text-gray-800">' + c.title + '</p><p class="text-[11px] text-gray-400 font-semibold">الكمية: ' + c.qty + '</p></div><div class="flex items-center gap-3"><span class="font-black text-gray-900">' + (c.price * c.qty).toLocaleString() + ' LBP</span><button onclick="window.removeCart(' + idx + ')" class="w-6 h-6 rounded-full bg-red-50 text-red-600 font-bold text-xs flex items-center justify-center">✕</button></div></div>';
-        }).join('');
-        document.getElementById('checkout-modal').classList.remove('hidden');
-      };
-
-      window.removeCart = function(idx) {
-        cart.splice(idx, 1);
-        updateCart();
-        if (!cart.length) document.getElementById('checkout-modal').classList.add('hidden');
-        else window.openCheckout();
-      };
-
-      window.sendWhatsApp = function() {
-        let msg = 'مرحباً، طلب جديد لـ *' + settings.restaurant_name + '*:\n\n';
-        cart.forEach(function(c) { msg += '• ' + c.title + ' (×' + c.qty + ') = ' + (c.price * c.qty).toLocaleString() + ' LBP\n'; });
-        const total = cart.reduce(function(s, c) { return s + c.price * c.qty; }, 0);
-        msg += '\n*المجموع:* ' + total.toLocaleString() + ' LBP';
-        const notes = document.getElementById('order-notes').value.trim();
-        const addr = document.getElementById('order-addr').value.trim();
-        if (notes) msg += '\n*ملاحظات:* ' + notes;
-        if (addr) msg += '\n*العنوان/الطاولة:* ' + addr;
-        window.open('https://' + 'wa.me/' + settings.whatsapp_number + '?text=' + encodeURIComponent(msg), '_blank');
-      };
     });
   </script>
 </body>
