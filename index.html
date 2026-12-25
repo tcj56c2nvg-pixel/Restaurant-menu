@@ -16,47 +16,58 @@
 </head>
 <body class="bg-[#f4f5f7] pb-28 text-gray-900 antialiased">
 
-  <div class="bg-black text-amber-400 text-xs py-2.5 px-4 text-center font-bold flex justify-center items-center gap-2 border-b border-amber-500/20">
+  <!-- شريط ساعات العمل -->
+  <div class="bg-gray-950 text-amber-400 text-xs py-2 px-4 text-center font-bold flex justify-center items-center gap-2">
     <span>🕒</span>
     <span id="rest-hours">من 6 صباحاً الى 3 العصر</span>
   </div>
 
-  <header class="bg-gradient-to-b from-gray-950 via-gray-900 to-gray-950 text-white pt-7 pb-9 px-4 text-center shadow-xl rounded-b-[2rem] border-b-2 border-amber-500/30">
-    <img id="rest-logo" src="" class="hidden w-24 h-24 mx-auto mb-3.5 rounded-full object-cover border-2 border-amber-400 shadow-2xl bg-black">
-    <h1 id="rest-title" class="text-2xl font-black text-amber-400 tracking-tight">مطعم حمودي</h1>
-    <p id="rest-sub" class="text-xs text-gray-300 mt-1.5 font-semibold">حمص • فول • فتة • صفيحة</p>
-    <p class="text-[11px] text-gray-400 mt-2 flex items-center justify-center gap-1 font-medium">
-      <span>📍</span> <span id="rest-addr">جبل البداوي</span>
-    </p>
+  <!-- غلاف Cover + اللوغو -->
+  <header class="bg-white shadow-sm rounded-b-3xl overflow-hidden border-b border-gray-200/70">
+    <div id="cover-box" class="h-40 w-full bg-gradient-to-r from-amber-600 to-amber-500 bg-cover bg-center relative">
+      <div class="absolute inset-0 bg-black/25"></div>
+    </div>
+    <div class="px-4 pb-6 text-center relative">
+      <img id="rest-logo" src="" class="hidden w-24 h-24 mx-auto -mt-12 mb-2.5 rounded-full object-cover border-4 border-white shadow-xl bg-black relative z-10">
+      <h1 id="rest-title" class="text-2xl font-black text-gray-900 mt-1">مطعم حمودي</h1>
+      <p id="rest-sub" class="text-xs text-gray-500 mt-1 font-semibold">حمص • فول • فتة • صفيحة</p>
+      <p class="text-[11px] text-gray-400 mt-1.5 flex items-center justify-center gap-1 font-medium">
+        <span>📍</span> <span id="rest-addr">جبل البداوي</span>
+      </p>
+    </div>
   </header>
 
-  <div class="sticky top-0 z-10 bg-white/95 backdrop-blur-md border-b border-gray-200/80 px-4 py-3 shadow-sm">
+  <!-- شريط البحث والأقسام الثابت -->
+  <div class="sticky top-0 z-10 bg-white/95 backdrop-blur-md border-b border-gray-200/80 px-4 py-3 shadow-sm mt-2">
     <div class="max-w-md mx-auto space-y-2.5">
       <div class="relative">
-        <span class="absolute right-3.5 top-2.5 text-gray-400 text-sm">🔍</span>
-        <input id="search-input" oninput="window.drawMenu()" type="text" placeholder="ابحث عن وجبتك المفضلة..." class="w-full bg-gray-100/90 rounded-2xl pr-10 pl-3 py-2 text-xs font-semibold outline-none focus:ring-2 focus:ring-amber-500/50 transition">
+        <span class="absolute right-3.5 top-2 text-gray-400 text-sm">🔍</span>
+        <input id="search-input" oninput="window.drawMenu()" type="text" placeholder="ابحث عن وجبتك المفضلة..." class="w-full bg-gray-100 rounded-2xl pr-10 pl-3 py-2 text-xs font-semibold outline-none focus:ring-2 focus:ring-amber-500/50">
       </div>
       <div id="categories" class="flex gap-2 overflow-x-auto pb-0.5 no-scrollbar"></div>
     </div>
   </div>
 
+  <!-- قائمة الأصناف -->
   <main id="menu-container" class="max-w-md mx-auto p-4 space-y-6">
     <p class="text-center text-gray-400 mt-10 text-sm font-semibold">جاري تحميل القائمة...</p>
   </main>
 
+  <!-- شريط السلة السفلي -->
   <div id="cart-bar" class="hidden fixed bottom-0 left-0 right-0 bg-gray-950 text-white border-t border-amber-500/40 p-3.5 shadow-2xl z-20">
     <div class="max-w-md mx-auto flex justify-between items-center">
       <div>
         <p class="text-[11px] text-gray-400 font-semibold">سلة الطلبات (<span id="cart-count" class="text-amber-400 font-extrabold">0</span> أصناف)</p>
         <p class="font-black text-amber-400 text-base"><span id="cart-total">0</span> LBP</p>
       </div>
-      <button onclick="window.openCheckout()" class="bg-amber-500 hover:bg-amber-400 text-gray-950 px-5 py-2.5 rounded-xl font-black text-xs shadow-lg transition">
+      <button onclick="window.openCheckout()" class="bg-amber-500 hover:bg-amber-400 text-gray-950 px-5 py-2.5 rounded-xl font-black text-xs shadow-lg">
         عرض الطلب ←
       </button>
     </div>
   </div>
 
-  <div id="option-modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-xs z-30 flex items-end justify-center">
+  <!-- نافذة الخيارات -->
+  <div id="option-modal" class="hidden fixed inset-0 bg-black/60 z-30 flex items-end justify-center">
     <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-4 shadow-2xl">
       <div class="flex justify-between items-center border-b pb-3">
         <div>
@@ -69,7 +80,8 @@
     </div>
   </div>
 
-  <div id="checkout-modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-xs z-30 flex items-end justify-center">
+  <!-- نافذة إتمام الطلب -->
+  <div id="checkout-modal" class="hidden fixed inset-0 bg-black/60 z-30 flex items-end justify-center">
     <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-3.5 max-h-[85vh] overflow-y-auto shadow-2xl">
       <div class="flex justify-between items-center border-b pb-3">
         <h3 class="font-extrabold text-base text-gray-900">تفاصيل طلبك</h3>
@@ -104,6 +116,7 @@
         if (s.opening_hours) document.getElementById('rest-hours').innerText = s.opening_hours;
         if (s.address) document.getElementById('rest-addr').innerText = s.address;
         if (s.logo_url) { const l = document.getElementById('rest-logo'); l.src = s.logo_url; l.classList.remove('hidden'); }
+        if (s.cover_url) { document.getElementById('cover-box').style.backgroundImage = `url('${s.cover_url}')`; }
       }
 
       const { data: items, error } = await db.from('menu_items').select('*').order('id', { ascending: true });
