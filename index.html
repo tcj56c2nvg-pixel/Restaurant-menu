@@ -19,13 +19,11 @@
 </head>
 <body class="bg-[#f4f5f7] pb-28 text-gray-900 antialiased">
 
-  <!-- شريط ساعات العمل -->
   <div class="bg-gray-950 text-amber-400 text-xs py-2.5 px-4 text-center font-bold flex justify-center items-center gap-2">
     <span>🕒</span>
     <span id="rest-hours">من 6 صباحاً الى 3 العصر</span>
   </div>
 
-  <!-- غلاف Cover + اللوغو -->
   <header class="bg-white shadow-sm rounded-b-3xl overflow-hidden border-b border-gray-200/70">
     <div id="cover-box" class="h-44 w-full bg-gradient-to-r from-gray-900 via-gray-800 to-gray-900 bg-cover bg-center relative">
       <div class="absolute inset-0 bg-black/20"></div>
@@ -40,7 +38,6 @@
     </div>
   </header>
 
-  <!-- شريط البحث والأقسام الثابت -->
   <div class="sticky top-0 z-10 bg-white/95 backdrop-blur-md border-b border-gray-200/80 px-4 py-3 shadow-sm mt-2">
     <div class="max-w-md mx-auto space-y-2.5">
       <div class="relative">
@@ -51,12 +48,10 @@
     </div>
   </div>
 
-  <!-- قائمة الأصناف -->
   <main id="menu-container" class="max-w-md mx-auto p-4 space-y-6">
     <p class="text-center text-gray-400 mt-10 text-sm font-semibold">جاري تحميل القائمة...</p>
   </main>
 
-  <!-- شريط السلة السفلي -->
   <div id="cart-bar" class="hidden fixed bottom-0 left-0 right-0 bg-gray-950 text-white border-t border-amber-500/40 p-3.5 shadow-2xl z-20">
     <div class="max-w-md mx-auto flex justify-between items-center">
       <div>
@@ -69,7 +64,6 @@
     </div>
   </div>
 
-  <!-- نافذة الخيارات / الأحجام -->
   <div id="option-modal" class="hidden fixed inset-0 bg-black/60 z-30 flex items-end justify-center">
     <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-4 shadow-2xl">
       <div class="flex justify-between items-center border-b pb-3">
@@ -83,7 +77,6 @@
     </div>
   </div>
 
-  <!-- نافذة إتمام الطلب -->
   <div id="checkout-modal" class="hidden fixed inset-0 bg-black/60 z-30 flex items-end justify-center">
     <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-3.5 max-h-[85vh] overflow-y-auto shadow-2xl">
       <div class="flex justify-between items-center border-b pb-3">
@@ -119,12 +112,12 @@
         if (s.opening_hours) document.getElementById('rest-hours').innerText = s.opening_hours;
         if (s.address) document.getElementById('rest-addr').innerText = s.address;
         if (s.logo_url) { const l = document.getElementById('rest-logo'); l.src = s.logo_url; l.classList.remove('hidden'); }
-        if (s.cover_url) { document.getElementById('cover-box').style.backgroundImage = `url('${s.cover_url}')`; }
+        if (s.cover_url) { document.getElementById('cover-box').style.backgroundImage = 'url("' + s.cover_url + '")'; }
       }
 
       const { data: items, error } = await db.from('menu_items').select('*').order('id', { ascending: true }).limit(500);
       if (error) {
-        document.getElementById('menu-container').innerHTML = `<p class="text-center text-red-500 mt-10 text-xs font-bold">خطأ: ${error.message}</p>`;
+        document.getElementById('menu-container').innerHTML = '<p class="text-center text-red-500 mt-10 text-xs font-bold">خطأ: ' + error.message + '</p>';
         return;
       }
       allItems = items || [];
@@ -132,10 +125,11 @@
       window.drawMenu();
 
       function renderCategories() {
-        const cats = ['الكل', ...new Set(allItems.map(i => i.category))];
-        document.getElementById('categories').innerHTML = cats.map(c => {
+        const cats = ['الكل', ...new Set(allItems.map(function(i) { return i.category || 'عام'; }))];
+        document.getElementById('categories').innerHTML = cats.map(function(c) {
           const active = c === activeCat;
-          return `<button onclick="window.setCat('${c}')" class="px-4 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition ${active ? 'bg-gray-900 text-amber-400 shadow-sm' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}">${c}</button>`;
+          const cls = active ? 'bg-gray-900 text-amber-400 shadow-sm' : 'bg-gray-100 text-gray-700 hover:bg-gray-200';
+          return '<button onclick="window.setCat(\'' + c.replace(/'/g, "\\'") + '\')" class="px-4 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition ' + cls + '">' + c + '</button>';
         }).join('');
       }
 
@@ -144,62 +138,74 @@
       window.drawMenu = function() {
         const container = document.getElementById('menu-container');
         const q = document.getElementById('search-input').value.trim().toLowerCase();
-        const filtered = allItems.filter(i => (activeCat === 'الكل' || i.category === activeCat) && (!q || i.name.toLowerCase().includes(q) || (i.description && i.description.toLowerCase().includes(q))));
-        
+        const filtered = allItems.filter(function(i) {
+          const cat = i.category || 'عام';
+          const matchCat = activeCat === 'الكل' || cat === activeCat;
+          const matchQ = !q || (i.name && i.name.toLowerCase().includes(q)) || (i.description && i.description.toLowerCase().includes(q));
+          return matchCat && matchQ;
+        });
+
         if (!filtered.length) {
           container.innerHTML = '<p class="text-center text-gray-400 mt-10 text-xs font-semibold">لا توجد أصناف مضافة في هذا القسم بعد</p>';
           return;
         }
 
-        const catNames = [...new Set(filtered.map(i => i.category || 'عام'))];
-        container.innerHTML = catNames.map(cat => {
-          const list = filtered.filter(i => (i.category || 'عام') === cat);
-          return `
-          <section class="space-y-3">
-            <div class="flex justify-between items-center border-b border-gray-200 pb-2">
-              <h2 class="text-base font-black text-gray-900">${cat}</h2>
-              <span class="text-[11px] font-bold text-gray-400 bg-gray-200/70 px-2.5 py-0.5 rounded-full">${list.length} أصناف</span>
-            </div>
-            <div class="space-y-3">
-              ${list.map(item => {
-                const optsStr = item.item_options || '';
-                const hasOpts = optsStr.includes(':');
-                const avail = item.is_available !== false;
-                return `
-                <div class="bg-white p-3 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-3.5 transition ${!avail ? 'opacity-60' : ''}">
-                  <img src="${item.image_url || 'https://' + 'placehold.co/100x100/111827/fbbf24?text=🍽️'}" class="w-24 h-24 object-cover rounded-xl bg-gray-100 shrink-0 border border-gray-100">
-                  <div class="flex-1 min-w-0">
-                    <h3 class="font-extrabold text-gray-900 text-sm leading-snug">${item.name}</h3>
-                    ${item.description ? `<p class="text-[11px] text-gray-500 line-clamp-2 mt-1 leading-relaxed">${item.description}</p>` : ''}
-                    <div class="flex items-center justify-between mt-3">
-                      <p class="font-black text-amber-600 text-sm">${hasOpts ? '<span class="text-[10px] font-semibold text-gray-400">يبدأ من </span>' : ''}${Number(item.price).toLocaleString()} <span class="text-[10px] font-bold">LBP</span></p>
-                      ${!avail
-                        ? `<span class="text-[10px] bg-red-50 text-red-600 border border-red-100 px-2.5 py-1 rounded-lg font-bold">غير متوفر اليوم</span>`
-                        : `<button onclick="window.handleAdd(${item.id})" class="bg-gray-900 hover:bg-black text-amber-400 px-3.5 py-1.5 rounded-xl text-xs font-extrabold shadow-xs active:scale-95 transition">${hasOpts ? 'اختر الحجم' : '+ إضافة'}</button>`
-                      }
-                    </div>
-                  </div>
-                </div>`;
-              }).join('')}
-            </div>
-          </section>`;
-        }).join('');
+        const catNames = [...new Set(filtered.map(function(i) { return i.category || 'عام'; }))];
+        let fullHtml = '';
+
+        catNames.forEach(function(cat) {
+          const list = filtered.filter(function(i) { return (i.category || 'عام') === cat; });
+          fullHtml += '<section class="space-y-3">';
+          fullHtml += '<div class="flex justify-between items-center border-b border-gray-200 pb-2">';
+          fullHtml += '<h2 class="text-base font-black text-gray-900">' + cat + '</h2>';
+          fullHtml += '<span class="text-[11px] font-bold text-gray-400 bg-gray-200/70 px-2.5 py-0.5 rounded-full">' + list.length + ' أصناف</span>';
+          fullHtml += '</div>';
+          fullHtml += '<div class="space-y-3">';
+
+          list.forEach(function(item) {
+            const optsStr = item.item_options || '';
+            const hasOpts = optsStr.indexOf(':') !== -1;
+            const avail = item.is_available !== false;
+            const imgHtml = item.image_url
+              ? '<img src="' + item.image_url + '" class="w-24 h-24 object-cover rounded-xl bg-gray-100 shrink-0 border border-gray-100">'
+              : '<div class="w-24 h-24 rounded-xl bg-gray-900 text-amber-400 flex items-center justify-center text-3xl shrink-0 border border-gray-200">🍽️</div>';
+
+            fullHtml += '<div class="bg-white p-3 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-3.5 transition ' + (!avail ? 'opacity-60' : '') + '">';
+            fullHtml += imgHtml;
+            fullHtml += '<div class="flex-1 min-w-0">';
+            fullHtml += '<h3 class="font-extrabold text-gray-900 text-sm leading-snug">' + item.name + '</h3>';
+            if (item.description) {
+              fullHtml += '<p class="text-[11px] text-gray-500 line-clamp-2 mt-1 leading-relaxed">' + item.description + '</p>';
+            }
+            fullHtml += '<div class="flex items-center justify-between mt-3">';
+            fullHtml += '<p class="font-black text-amber-600 text-sm">' + (hasOpts ? '<span class="text-[10px] font-semibold text-gray-400">يبدأ من </span>' : '') + Number(item.price).toLocaleString() + ' <span class="text-[10px] font-bold">LBP</span></p>';
+            if (!avail) {
+              fullHtml += '<span class="text-[10px] bg-red-50 text-red-600 border border-red-100 px-2.5 py-1 rounded-lg font-bold">غير متوفر اليوم</span>';
+            } else {
+              fullHtml += '<button onclick="window.handleAdd(' + item.id + ')" class="bg-gray-900 hover:bg-black text-amber-400 px-3.5 py-1.5 rounded-xl text-xs font-extrabold shadow-xs active:scale-95 transition">' + (hasOpts ? 'اختر الحجم' : '+ إضافة') + '</button>';
+            }
+            fullHtml += '</div></div></div>';
+          });
+
+          fullHtml += '</div></section>';
+        });
+
+        container.innerHTML = fullHtml;
       };
 
       window.handleAdd = function(id) {
-        const item = allItems.find(i => i.id == id);
+        const item = allItems.find(function(i) { return i.id == id; });
         if (!item) return;
         const optsStr = item.item_options || '';
-        if (optsStr.includes(':')) {
+        if (optsStr.indexOf(':') !== -1) {
           document.getElementById('opt-item-name').innerText = item.name;
           document.getElementById('opt-item-desc').innerText = item.description || '';
-          const opts = optsStr.split(',').map(o => o.trim()).filter(Boolean);
-          document.getElementById('opt-list').innerHTML = opts.map(o => {
-            const [label, p] = o.split(':');
-            return `<button onclick="window.addToCart('${item.name} (${label.trim()})', ${Number(p)});document.getElementById('option-modal').classList.add('hidden')" class="w-full flex justify-between items-center p-3.5 border border-gray-200 rounded-2xl font-bold text-xs hover:border-amber-500 hover:bg-amber-50/40 transition">
-              <span class="text-gray-800">${label.trim()}</span>
-              <span class="text-amber-600 font-black">${Number(p).toLocaleString()} LBP</span>
-            </button>`;
+          const opts = optsStr.split(',').map(function(o) { return o.trim(); }).filter(Boolean);
+          document.getElementById('opt-list').innerHTML = opts.map(function(o) {
+            const parts = o.split(':');
+            const label = parts[0].trim();
+            const p = Number(parts[1]);
+            return '<button onclick="window.addToCart(\'' + item.name.replace(/'/g, "\\'") + ' (' + label.replace(/'/g, "\\'") + ')\', ' + p + ');document.getElementById(\'option-modal\').classList.add(\'hidden\')" class="w-full flex justify-between items-center p-3.5 border border-gray-200 rounded-2xl font-bold text-xs hover:border-amber-500 hover:bg-amber-50/40 transition"><span class="text-gray-800">' + label + '</span><span class="text-amber-600 font-black">' + p.toLocaleString() + ' LBP</span></button>';
           }).join('');
           document.getElementById('option-modal').classList.remove('hidden');
         } else {
@@ -208,15 +214,15 @@
       };
 
       window.addToCart = function(title, price) {
-        const existing = cart.find(c => c.title === title);
+        const existing = cart.find(function(c) { return c.title === title; });
         if (existing) existing.qty++;
-        else cart.push({ title, price, qty: 1 });
+        else cart.push({ title: title, price: price, qty: 1 });
         updateCart();
       };
 
       function updateCart() {
-        const count = cart.reduce((s, c) => s + c.qty, 0);
-        const total = cart.reduce((s, c) => s + c.price * c.qty, 0);
+        const count = cart.reduce(function(s, c) { return s + c.qty; }, 0);
+        const total = cart.reduce(function(s, c) { return s + c.price * c.qty; }, 0);
         document.getElementById('cart-count').innerText = count;
         document.getElementById('cart-total').innerText = total.toLocaleString();
         document.getElementById('checkout-total').innerText = total.toLocaleString() + ' LBP';
@@ -224,18 +230,9 @@
       }
 
       window.openCheckout = function() {
-        document.getElementById('checkout-items').innerHTML = cart.map((c, idx) => `
-          <div class="flex justify-between items-center text-xs py-2 border-b border-gray-100">
-            <div>
-              <p class="font-extrabold text-gray-800">${c.title}</p>
-              <p class="text-[11px] text-gray-400 font-semibold">الكمية: ${c.qty}</p>
-            </div>
-            <div class="flex items-center gap-3">
-              <span class="font-black text-gray-900">${(c.price * c.qty).toLocaleString()} LBP</span>
-              <button onclick="window.removeCart(${idx})" class="w-6 h-6 rounded-full bg-red-50 text-red-600 font-bold text-xs flex items-center justify-center">✕</button>
-            </div>
-          </div>
-        `).join('');
+        document.getElementById('checkout-items').innerHTML = cart.map(function(c, idx) {
+          return '<div class="flex justify-between items-center text-xs py-2 border-b border-gray-100"><div><p class="font-extrabold text-gray-800">' + c.title + '</p><p class="text-[11px] text-gray-400 font-semibold">الكمية: ' + c.qty + '</p></div><div class="flex items-center gap-3"><span class="font-black text-gray-900">' + (c.price * c.qty).toLocaleString() + ' LBP</span><button onclick="window.removeCart(' + idx + ')" class="w-6 h-6 rounded-full bg-red-50 text-red-600 font-bold text-xs flex items-center justify-center">✕</button></div></div>';
+        }).join('');
         document.getElementById('checkout-modal').classList.remove('hidden');
       };
 
@@ -247,19 +244,17 @@
       };
 
       window.sendWhatsApp = function() {
-        let msg = `مرحباً، طلب جديد لـ *${settings.restaurant_name}*:\n\n`;
-        cart.forEach(c => { msg += `• ${c.title} (×${c.qty}) = ${(c.price * c.qty).toLocaleString()} LBP\n`; });
-        const total = cart.reduce((s, c) => s + c.price * c.qty, 0);
-        msg += `\n*المجموع:* ${total.toLocaleString()} LBP`;
+        let msg = 'مرحباً، طلب جديد لـ *' + settings.restaurant_name + '*:\n\n';
+        cart.forEach(function(c) { msg += '• ' + c.title + ' (×' + c.qty + ') = ' + (c.price * c.qty).toLocaleString() + ' LBP\n'; });
+        const total = cart.reduce(function(s, c) { return s + c.price * c.qty; }, 0);
+        msg += '\n*المجموع:* ' + total.toLocaleString() + ' LBP';
         const notes = document.getElementById('order-notes').value.trim();
         const addr = document.getElementById('order-addr').value.trim();
-        if (notes) msg += `\n*ملاحظات:* ${notes}`;
-        if (addr) msg += `\n*العنوان/الطاولة:* ${addr}`;
+        if (notes) msg += '\n*ملاحظات:* ' + notes;
+        if (addr) msg += '\n*العنوان/الطاولة:* ' + addr;
         window.open('https://' + 'wa.me/' + settings.whatsapp_number + '?text=' + encodeURIComponent(msg), '_blank');
       };
     });
   </script>
 </body>
 </html>
-
-
