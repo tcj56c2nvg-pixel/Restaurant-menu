@@ -4,8 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>مطعم حمودي</title>
-  <script src="https://tailwindcss.com"></script>
-  <script src="https://jsdelivr.net"></script>
+  <script>
+    document.write('<scr'+'ipt src="https://cdn.'+'tailwindcss.com"></scr'+'ipt>');
+    document.write('<scr'+'ipt src="https://cdn.'+'jsdelivr.net/npm/@supabase/supabase-js@2"></scr'+'ipt>');
+  </script>
 </head>
 <body class="bg-gray-50 font-sans pb-24">
 
@@ -33,15 +35,15 @@
   </div>
 
   <script>
-    const SUPABASE_URL = 'https://supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_foz2Bb5hyM16ZSBhwic7wg_55wtCLX0';
-    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    window.onload = async function() {
+      const SUPABASE_URL = 'https://' + 'wucmrwypvcshjqkumldg.supabase.co';
+      const SUPABASE_KEY = 'sb_publishable_foz2Bb5hyM16ZSBhwic7wg_55wtCLX0';
+      const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    let allItems = [];
-    let settings = { restaurant_name: 'مطعم حمودي', whatsapp_number: '96171097926', exchange_rate: 90000 };
-    let cart = {};
+      let allItems = [];
+      let settings = { restaurant_name: 'مطعم حمودي', whatsapp_number: '96171097926', exchange_rate: 90000 };
+      let cart = {};
 
-    async function init() {
       const { data: set } = await db.from('restaurant_settings').select('*').single();
       if (set) {
         settings = set;
@@ -59,70 +61,70 @@
         renderCategories();
         renderItems('الكل');
       }
-    }
 
-    function renderCategories() {
-      const cats = ['الكل', ...new Set(allItems.map(i => i.category))];
-      document.getElementById('categories').innerHTML = cats.map(c => `
-        <button onclick="renderItems('${c}')" class="px-4 py-1.5 bg-white border rounded-full text-sm font-medium whitespace-nowrap shadow-sm">
-          ${c}
-        </button>
-      `).join('');
-    }
-
-    function renderItems(category) {
-      const filtered = category === 'الكل' ? allItems : allItems.filter(i => i.category === category);
-      if (filtered.length === 0) {
-        document.getElementById('menu-list').innerHTML = '<p class="text-center text-gray-400 mt-10">لا توجد أصناف مضافة بعد</p>';
-        return;
+      function renderCategories() {
+        const cats = ['الكل', ...new Set(allItems.map(i => i.category))];
+        document.getElementById('categories').innerHTML = cats.map(c => `
+          <button onclick="window.filterCat('${c}')" class="px-4 py-1.5 bg-white border rounded-full text-sm font-medium whitespace-nowrap shadow-sm">
+            ${c}
+          </button>
+        `).join('');
       }
-      document.getElementById('menu-list').innerHTML = filtered.map(item => {
-        const lbp = Math.round(item.price * settings.exchange_rate).toLocaleString();
-        return `
-        <div class="bg-white p-3 rounded-xl shadow-sm flex items-center gap-3">
-          <img src="${item.image_url || 'https://placehold.co'}" class="w-20 h-20 object-cover rounded-lg bg-gray-100">
-          <div class="flex-1">
-            <h3 class="font-bold text-gray-800">${item.name}</h3>
-            <p class="text-amber-600 font-bold mt-1">$${item.price}</p>
-            <p class="text-xs text-gray-500">${lbp} ل.ل</p>
-          </div>
-          <button onclick="addToCart(${item.id})" class="bg-amber-100 text-amber-700 w-9 h-9 rounded-full font-bold text-lg">+</button>
-        </div>
-      `}).join('');
-    }
 
-    function addToCart(id) {
-      cart[id] = (cart[id] || 0) + 1;
-      updateCartUI();
-    }
+      window.filterCat = function(category) { renderItems(category); };
 
-    function updateCartUI() {
-      let count = 0, totalUsd = 0;
-      for (const [id, qty] of Object.entries(cart)) {
-        const item = allItems.find(i => i.id == id);
-        if (item) { count += qty; totalUsd += item.price * qty; }
-      }
-      document.getElementById('cart-count').innerText = count;
-      document.getElementById('cart-total-usd').innerText = totalUsd.toFixed(2);
-      document.getElementById('cart-total-lbp').innerText = Math.round(totalUsd * settings.exchange_rate).toLocaleString();
-      document.getElementById('cart-bar').classList.toggle('hidden', count === 0);
-    }
-
-    function sendWhatsApp() {
-      let msg = `مرحباً، أود طلب التالي من ${settings.restaurant_name}:\n\n`;
-      let total = 0;
-      for (const [id, qty] of Object.entries(cart)) {
-        const item = allItems.find(i => i.id == id);
-        if (item) {
-          msg += `- ${item.name} (العدد: ${qty}) = $${(item.price * qty).toFixed(2)}\n`;
-          total += item.price * qty;
+      function renderItems(category) {
+        const filtered = category === 'الكل' ? allItems : allItems.filter(i => i.category === category);
+        if (filtered.length === 0) {
+          document.getElementById('menu-list').innerHTML = '<p class="text-center text-gray-400 mt-10">لا توجد أصناف مضافة بعد</p>';
+          return;
         }
+        document.getElementById('menu-list').innerHTML = filtered.map(item => {
+          const lbp = Math.round(item.price * settings.exchange_rate).toLocaleString();
+          return `
+          <div class="bg-white p-3 rounded-xl shadow-sm flex items-center gap-3">
+            <img src="${item.image_url || 'https://' + 'placehold.co/80x80?text=Food'}" class="w-20 h-20 object-cover rounded-lg bg-gray-100">
+            <div class="flex-1">
+              <h3 class="font-bold text-gray-800">${item.name}</h3>
+              <p class="text-amber-600 font-bold mt-1">$${item.price}</p>
+              <p class="text-xs text-gray-500">${lbp} ل.ل</p>
+            </div>
+            <button onclick="window.addItem(${item.id})" class="bg-amber-100 text-amber-700 w-9 h-9 rounded-full font-bold text-lg">+</button>
+          </div>
+        `}).join('');
       }
-      msg += `\nالمجموع: $${total.toFixed(2)} (${Math.round(total * settings.exchange_rate).toLocaleString()} ل.ل)`;
-      window.open(`https://wa.me{settings.whatsapp_number}?text=${encodeURIComponent(msg)}`, '_blank');
-    }
 
-    init();
+      window.addItem = function(id) {
+        cart[id] = (cart[id] || 0) + 1;
+        updateCartUI();
+      };
+
+      function updateCartUI() {
+        let count = 0, totalUsd = 0;
+        for (const [id, qty] of Object.entries(cart)) {
+          const item = allItems.find(i => i.id == id);
+          if (item) { count += qty; totalUsd += item.price * qty; }
+        }
+        document.getElementById('cart-count').innerText = count;
+        document.getElementById('cart-total-usd').innerText = totalUsd.toFixed(2);
+        document.getElementById('cart-total-lbp').innerText = Math.round(totalUsd * settings.exchange_rate).toLocaleString();
+        document.getElementById('cart-bar').classList.toggle('hidden', count === 0);
+      }
+
+      window.sendWhatsApp = function() {
+        let msg = `مرحباً، أود طلب التالي من ${settings.restaurant_name}:\n\n`;
+        let total = 0;
+        for (const [id, qty] of Object.entries(cart)) {
+          const item = allItems.find(i => i.id == id);
+          if (item) {
+            msg += `- ${item.name} (العدد: ${qty}) = $${(item.price * qty).toFixed(2)}\n`;
+            total += item.price * qty;
+          }
+        }
+        msg += `\nالمجموع: $${total.toFixed(2)} (${Math.round(total * settings.exchange_rate).toLocaleString()} ل.ل)`;
+        window.open('https://' + 'wa.me/' + settings.whatsapp_number + '?text=' + encodeURIComponent(msg), '_blank');
+      };
+    };
   </script>
 </body>
 </html>
