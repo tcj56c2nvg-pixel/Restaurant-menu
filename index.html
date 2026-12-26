@@ -27,6 +27,10 @@
       100% { transform: scale(1) rotate(0deg); }
     }
     .bag-catch { animation: bagCatch 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+    .arabesque-card {
+      background-color: #ffffff;
+      background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://w3.org fill='none' fill-rule='evenodd'%3E%3Cg stroke='%23d97706' stroke-width='0.75' stroke-opacity='0.14'%3E%3Cpath d='M30 0l8.7 21.3L60 30l-21.3 8.7L30 60l-8.7-21.3L0 30l21.3-8.7z'/%3E%3Ccircle cx='30' cy='30' r='8'/%3E%3Cpath d='M0 0l10 10M60 0L50 10M0 60l10-10M60 60l-10-10'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    }
   </style>
 </head>
 <body class="bg-[#f6f4f0] pb-32 text-stone-900 antialiased select-none">
@@ -50,35 +54,38 @@
     </span>
   </div>
 
-  <!-- غلاف Cover + بطاقة الهوية العائمة -->
+  <!-- غلاف Cover + بطاقة الهوية المزخرفة -->
   <header class="relative max-w-md mx-auto">
     <div id="cover-box" class="h-52 w-full bg-gradient-to-tr from-stone-950 via-stone-800 to-amber-950 bg-cover bg-center relative">
       <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent"></div>
     </div>
 
     <div class="px-4 -mt-14 relative z-10">
-      <div class="bg-white rounded-[2rem] p-5 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.08)] border border-stone-100 text-center">
+      <div class="arabesque-card rounded-[2rem] p-5 shadow-[0_12px_35px_-10px_rgba(180,120,20,0.14)] border border-amber-200/70 text-center relative overflow-hidden">
+        <!-- إطار زخرفي داخلي ناعم -->
+        <div class="absolute inset-2 rounded-[1.5rem] border border-amber-500/15 pointer-events-none"></div>
+
         <div class="relative inline-block -mt-16 mb-2">
-          <div class="absolute inset-0 rounded-full bg-amber-400 blur-md opacity-35"></div>
+          <div class="absolute inset-0 rounded-full bg-amber-400 blur-md opacity-40"></div>
           <img id="rest-logo" src="" class="hidden w-24 h-24 rounded-full object-cover border-4 border-white ring-2 ring-amber-400 shadow-xl bg-stone-950 relative z-10">
         </div>
 
-        <h1 id="rest-title" class="text-2xl font-black text-stone-900 tracking-tight">مطعم حمودي</h1>
-        <p id="rest-sub" class="text-xs text-amber-700 mt-1 font-bold tracking-wide">حمص • فول • فتة • صفيحة</p>
-        <p class="text-[11px] text-stone-500 mt-2 flex items-center justify-center gap-1 font-medium">
+        <h1 id="rest-title" class="text-2xl font-black text-stone-900 tracking-tight relative z-10">مطعم حمودي</h1>
+        <p id="rest-sub" class="text-xs text-amber-700 mt-1 font-bold tracking-wide relative z-10">حمص • فول • فتة • صفيحة</p>
+        <p class="text-[11px] text-stone-500 mt-2 flex items-center justify-center gap-1 font-medium relative z-10">
           <span>📍</span> <span id="rest-addr">جبل البداوي</span>
         </p>
 
-        <div class="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-stone-100">
-          <a id="call-btn" href="tel:+96171097926" class="flex items-center justify-center gap-1.5 bg-stone-50 hover:bg-stone-100 text-stone-800 py-2.5 rounded-2xl text-xs font-extrabold transition border border-stone-200/60">
+        <div class="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-amber-500/15 relative z-10">
+          <a id="call-btn" href="tel:+96171097926" class="flex items-center justify-center gap-1.5 bg-white/90 hover:bg-stone-100 text-stone-800 py-2.5 rounded-2xl text-xs font-extrabold transition border border-stone-200/80 shadow-2xs">
             <span>📞</span>
             <span>اتصال</span>
           </a>
-          <a id="wa-direct-btn" href="#" target="_blank" class="flex items-center justify-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 py-2.5 rounded-2xl text-xs font-extrabold transition border border-emerald-200/60">
+          <a id="wa-direct-btn" href="#" target="_blank" class="flex items-center justify-center gap-1.5 bg-emerald-50/95 hover:bg-emerald-100 text-emerald-700 py-2.5 rounded-2xl text-xs font-extrabold transition border border-emerald-200/70 shadow-2xs">
             <span>💬</span>
             <span>واتساب</span>
           </a>
-          <a id="top-map-btn" href="#" target="_blank" class="flex items-center justify-center gap-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 py-2.5 rounded-2xl text-xs font-extrabold transition border border-amber-200/60">
+          <a id="top-map-btn" href="#" target="_blank" class="flex items-center justify-center gap-1.5 bg-amber-50/95 hover:bg-amber-100 text-amber-800 py-2.5 rounded-2xl text-xs font-extrabold transition border border-amber-200/70 shadow-2xs">
             <span>📍</span>
             <span>الموقع</span>
           </a>
@@ -87,16 +94,13 @@
     </div>
   </header>
 
-  <!-- البانر الإعلاني أو الفيديو (يظهر تلقائياً عند رفعه من الإدارة) -->
+  <!-- البانر الإعلاني أو الفيديو (بدون كلمة عرض خاص) -->
   <section id="promo-section" class="hidden max-w-md mx-auto px-4 pt-4">
     <div class="relative rounded-[1.75rem] overflow-hidden shadow-lg border border-amber-400/30 bg-stone-950">
       <div id="promo-media-container" class="w-full h-44 bg-stone-900"></div>
-      <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent pointer-events-none"></div>
-      <div class="absolute bottom-3.5 right-4 left-4 flex items-center justify-between pointer-events-none">
-        <div>
-          <span class="bg-amber-400 text-stone-950 text-[10px] font-black px-2.5 py-0.5 rounded-full">✨ عرض خاص</span>
-          <h3 id="promo-heading" class="text-white font-black text-sm mt-1 drop-shadow">عروض مطعم حمودي</h3>
-        </div>
+      <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent pointer-events-none"></div>
+      <div class="absolute bottom-3.5 right-4 left-4 pointer-events-none">
+        <h3 id="promo-heading" class="text-white font-black text-sm drop-shadow"></h3>
       </div>
     </div>
   </section>
