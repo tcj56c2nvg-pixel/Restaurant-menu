@@ -34,6 +34,16 @@
         <input id="cover-file" type="file" accept="image/*" class="w-full text-xs">
       </div>
 
+      <div class="border-t pt-3 space-y-2.5">
+        <h3 class="font-bold text-amber-600 text-xs">البانر الإعلاني أو الفيديو (اختياري)</h3>
+        <input id="promo-title" type="text" placeholder="عنوان العرض (مثال: ترويقة حمودي غير شكل)" class="w-full border p-2.5 rounded-xl text-sm">
+        <div class="border p-2.5 rounded-xl bg-amber-50/50">
+          <label class="block text-xs font-bold text-gray-700 mb-1">ارفع فيديو قصير أو صورة إعلان من الآيفون:</label>
+          <input id="promo-file" type="file" accept="video/*,image/*" class="w-full text-xs">
+        </div>
+        <button type="button" onclick="clearPromo()" class="text-[11px] text-red-600 font-bold underline">إزالة الإعلان الحالي</button>
+      </div>
+
       <button id="save-set-btn" onclick="saveSettings()" class="w-full bg-gray-900 text-white py-3 rounded-xl font-bold text-sm">حفظ الإعدادات والصور</button>
     </div>
 
@@ -65,14 +75,15 @@
       }
 
       const db = window.supabase.createClient('https://' + 'wucmrwypvcshjqkumldg.supabase.co', 'sb_publishable_foz2Bb5hyM16ZSBhwic7wg_55wtCLX0');
-      let currentLogo = '', currentCover = '';
+      let currentLogo = '', currentCover = '', currentPromo = '';
 
-      async function uploadImg(fileInput, prefix) {
+      async function uploadMedia(fileInput, prefix) {
         if (!fileInput.files || !fileInput.files.length) return null;
         const file = fileInput.files[0];
-        const fileName = prefix + '_' + Date.now() + '.jpg';
+        const ext = file.name.split('.').pop() || 'jpg';
+        const fileName = prefix + '_' + Date.now() + '.' + ext;
         const { error } = await db.storage.from('menu-images').upload(fileName, file);
-        if (error) { alert("خطأ في رفع الصورة: " + error.message); return null; }
+        if (error) { alert("خطأ في الرفع: " + error.message); return null; }
         return db.storage.from('menu-images').getPublicUrl(fileName).data.publicUrl;
       }
 
@@ -85,8 +96,10 @@
           document.getElementById('rest-addr').value = s.address || '';
           document.getElementById('rest-map').value = s.map_url || '';
           document.getElementById('wa-num').value = s.whatsapp_number || '';
+          document.getElementById('promo-title').value = s.promo_title || '';
           if (s.logo_url) currentLogo = s.logo_url;
           if (s.cover_url) currentCover = s.cover_url;
+          if (s.promo_media_url) currentPromo = s.promo_media_url;
         }
 
         const { data: items } = await db.from('menu_items').select('*').order('id', { ascending: false });
@@ -110,15 +123,24 @@
         }
       }
 
+      window.clearPromo = async function() {
+        currentPromo = '';
+        await db.from('restaurant_settings').update({ promo_media_url: '' }).eq('id', 1);
+        alert("تمت إزالة الإعلان.");
+      };
+
       window.saveSettings = async function() {
         const btn = document.getElementById('save-set-btn');
         btn.disabled = true; btn.innerText = "جاري الحفظ...";
 
-        const newLogo = await uploadImg(document.getElementById('logo-file'), 'logo');
+        const newLogo = await uploadMedia(document.getElementById('logo-file'), 'logo');
         if (newLogo) currentLogo = newLogo;
 
-        const newCover = await uploadImg(document.getElementById('cover-file'), 'cover');
+        const newCover = await uploadMedia(document.getElementById('cover-file'), 'cover');
         if (newCover) currentCover = newCover;
+
+        const newPromo = await uploadMedia(document.getElementById('promo-file'), 'promo');
+        if (newPromo) currentPromo = newPromo;
 
         const { error } = await db.from('restaurant_settings').update({
           restaurant_name: document.getElementById('rest-name').value,
@@ -127,13 +149,15 @@
           address: document.getElementById('rest-addr').value,
           map_url: document.getElementById('rest-map').value.trim(),
           whatsapp_number: document.getElementById('wa-num').value,
+          promo_title: document.getElementById('promo-title').value,
           logo_url: currentLogo,
-          cover_url: currentCover
+          cover_url: currentCover,
+          promo_media_url: currentPromo
         }).eq('id', 1);
 
         btn.disabled = false; btn.innerText = "حفظ الإعدادات والصور";
         if (error) alert("خطأ: " + error.message);
-        else alert("تم حفظ الإعدادات ورابط الخريطة بنجاح!");
+        else alert("تم حفظ الإعدادات والإعلان بنجاح!");
       };
 
       window.addItem = async function() {
@@ -144,7 +168,7 @@
         if (!name || !category || !price) return alert("يرجى تعبئة الاسم والقسم والسعر");
 
         btn.disabled = true; btn.innerText = "جاري الإضافة...";
-        const imageUrl = await uploadImg(document.getElementById('item-file'), 'item') || '';
+        const imageUrl = await uploadMedia(document.getElementById('item-file'), 'item') || '';
 
         const { error } = await db.from('menu_items').insert({
           name, category, price: Number(price),
