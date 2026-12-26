@@ -20,7 +20,8 @@
       <input id="rest-name" type="text" placeholder="اسم المطعم" class="w-full border p-2.5 rounded-xl text-sm">
       <input id="rest-sub" type="text" placeholder="النبذة (حمص • فول • فتة • صفيحة)" class="w-full border p-2.5 rounded-xl text-sm">
       <input id="rest-hours" type="text" placeholder="ساعات العمل" class="w-full border p-2.5 rounded-xl text-sm">
-      <input id="rest-addr" type="text" placeholder="العنوان" class="w-full border p-2.5 rounded-xl text-sm">
+      <input id="rest-addr" type="text" placeholder="العنوان النصي" class="w-full border p-2.5 rounded-xl text-sm">
+      <input id="rest-map" type="url" placeholder="رابط موقعك من Google Maps" class="w-full border p-2.5 rounded-xl text-sm text-left" dir="ltr">
       <input id="wa-num" type="text" placeholder="رقم الواتساب (96171097926)" class="w-full border p-2.5 rounded-xl text-sm">
       
       <div class="border p-2.5 rounded-xl bg-gray-50">
@@ -82,6 +83,7 @@
           document.getElementById('rest-sub').value = s.subtitle || '';
           document.getElementById('rest-hours').value = s.opening_hours || '';
           document.getElementById('rest-addr').value = s.address || '';
+          document.getElementById('rest-map').value = s.map_url || '';
           document.getElementById('wa-num').value = s.whatsapp_number || '';
           if (s.logo_url) currentLogo = s.logo_url;
           if (s.cover_url) currentCover = s.cover_url;
@@ -91,7 +93,7 @@
         if (items) {
           document.getElementById('admin-items').innerHTML = items.map(i => `
             <div class="bg-white p-3 rounded-xl shadow-sm border flex justify-between items-center gap-2 ${!i.is_available ? 'opacity-60' : ''}">
-              <img src="${i.image_url || 'https://' + 'placehold.co/60x60/1f2937/fbbf24?text=🍽️'}" class="w-12 h-12 object-cover rounded-lg">
+              <img src="${i.image_url || 'https://' + 'placehold.co/60x60/1f2937/fbbf24?text=Food'}" class="w-12 h-12 object-cover rounded-lg">
               <div class="flex-1 min-w-0">
                 <p class="font-bold text-sm truncate">${i.name} <span class="text-xs text-gray-400">(${i.category})</span></p>
                 <p class="text-xs text-amber-600 font-bold">${Number(i.price).toLocaleString()} ل.ل</p>
@@ -123,6 +125,7 @@
           subtitle: document.getElementById('rest-sub').value,
           opening_hours: document.getElementById('rest-hours').value,
           address: document.getElementById('rest-addr').value,
+          map_url: document.getElementById('rest-map').value.trim(),
           whatsapp_number: document.getElementById('wa-num').value,
           logo_url: currentLogo,
           cover_url: currentCover
@@ -130,7 +133,7 @@
 
         btn.disabled = false; btn.innerText = "حفظ الإعدادات والصور";
         if (error) alert("خطأ: " + error.message);
-        else alert("تم حفظ الإعدادات والغلاف بنجاح!");
+        else alert("تم حفظ الإعدادات ورابط الخريطة بنجاح!");
       };
 
       window.addItem = async function() {
